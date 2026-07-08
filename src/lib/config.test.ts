@@ -52,7 +52,13 @@ beforeAll(() => {
   // Guard: config.ts must have picked up our temp dir. If it didn't, bail
   // loudly BEFORE any test touches loadConfig() — otherwise we'd risk
   // clobbering the user's real ~/.gitquill/config.json.
-  if (!CONFIG_FILE.startsWith(TMP_DIR)) {
+  // Normalize separators so the check also works on Windows, where
+  // configPath() returns backslash paths but TMP_DIR was built with "/".
+  if (
+    !CONFIG_FILE.replaceAll("\\", "/").startsWith(
+      TMP_DIR.replaceAll("\\", "/"),
+    )
+  ) {
     throw new Error(
       `configPath() (${CONFIG_FILE}) is not inside TMP_DIR (${TMP_DIR}); ` +
         `GITQUILL_CONFIG_DIR was not picked up at module load — refusing to run.`,
