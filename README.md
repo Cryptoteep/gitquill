@@ -7,6 +7,8 @@
 Turn your git history into clean, Conventional-Commits-friendly narratives —
 with any OpenAI-compatible model, including **fully local** ones via Ollama.
 
+[![npm version](https://img.shields.io/npm/v/gitquill.svg)](https://www.npmjs.com/package/gitquill)
+[![npm downloads](https://img.shields.io/npm/dm/gitquill.svg)](https://www.npmjs.com/package/gitquill)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D18-green.svg)](https://nodejs.org)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
@@ -35,18 +37,15 @@ code to a third party if you don't want to.
 ## 🚀 Quick start
 
 ```bash
-# 1. Install (when published) or run from source:
-git clone https://github.com/Cryptoteep/gitquill.git
-cd gitquill
-bun install        # or npm install
-bun run build
+# 1. Install from npm:
+npm install -g gitquill
 
 # 2. (Optional) pull a local model with Ollama
 ollama pull qwen2.5-coder:7b
 
 # 3. Make some changes, stage them, and let gitquill write the message
 git add .
-./dist/index.js commit --yes
+gitquill commit --yes     # or the short alias: gq commit --yes
 ```
 
 Prefer a cloud provider?
