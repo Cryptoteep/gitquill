@@ -5,6 +5,7 @@ import { runCommit } from "./commands/commit.js";
 import { runRelease } from "./commands/release.js";
 import {
   applyPreset,
+  initRepoOverride,
   printPath,
   resetConfig,
   setKey,
@@ -14,7 +15,7 @@ import { runDoctor } from "./commands/doctor.js";
 
 const pkg = {
   name: "gitquill",
-  version: "0.1.0",
+  version: "0.2.0",
   description:
     "Privacy-first CLI for AI-generated commit messages & release notes.",
 };
@@ -33,7 +34,10 @@ program
   .option("-a, --all", "Stage all changes first (git add -A).")
   .option("--no-body", "Generate a subject line only.")
   .option("--language <tag>", "Override the output language (BCP-47).")
-  .option("--non-conventional", "Skip Conventional Commits formatting.")
+  .option("--no-conventional", "Skip Conventional Commits formatting.")
+  .option("--type <t>", "Hint the Conventional Commit type (feat, fix, ...).")
+  .option("--scope <s>", "Hint the scope to use in the subject.")
+  .option("--max-diff <n>", "Override the staged-diff size cap (characters).", (v) => Number(v))
   .option("-y, --yes", "Commit without asking for confirmation.")
   .option("-e, --edit", "Open $EDITOR before committing.")
   .option("--dry-run", "Print the message without committing.")
@@ -41,12 +45,14 @@ program
   .action(async (opts) => {
     setVerbose(program.opts().verbose);
     const config = loadConfig();
-    const conventional = opts.conventional === false ? false : undefined;
     await runCommit(config, {
       all: opts.all,
       body: opts.body,
       language: opts.language,
-      conventional,
+      conventional: opts.conventional,
+      typeHint: opts.type,
+      scopeHint: opts.scope,
+      maxDiff: opts.maxDiff,
       yes: opts.yes,
       edit: opts.edit,
       dryRun: opts.dryRun,
@@ -59,10 +65,11 @@ program
   .description("Generate Markdown release notes from a commit range.")
   .option("--from <ref>", "Start of range (default: latest tag or HEAD~20).")
   .option("--to <ref>", "End of range (default: HEAD).")
-  .option("--version <v>", "Label the notes with a version.")
+  .option("--tag <v>", "Label the notes with a version/tag (e.g. v1.2.0).")
   .option("--language <tag>", "Override the output language.")
   .option("--flat", "Do not group by Conventional Commit type.")
   .option("--no-contributors", "Omit contributor names.")
+  .option("--no-header", "Do not prepend a `# project — version` header.")
   .option("--out <file>", "Write the notes to a file.")
   .option("--dry-run", "List the commits without generating notes.")
   .action(async (opts) => {
@@ -71,10 +78,11 @@ program
     await runRelease(config, {
       from: opts.from,
       to: opts.to,
-      version: opts.version,
+      version: opts.tag,
       language: opts.language,
       flat: opts.flat,
       noContributors: opts.contributors === false,
+      noHeader: opts.header === false,
       out: opts.out,
       dryRun: opts.dryRun,
     });
@@ -84,7 +92,7 @@ const configCmd = program.command("config").description("Inspect & edit configur
 
 configCmd
   .command("show")
-  .description("Print the current configuration.")
+  .description("Print the current configuration (global + repo-local merged).")
   .action(() => {
     setVerbose(program.opts().verbose);
     showConfig();
@@ -92,7 +100,7 @@ configCmd
 
 configCmd
   .command("path")
-  .description("Print the config file path.")
+  .description("Print the global config file path.")
   .action(() => {
     printPath();
   });
@@ -115,10 +123,19 @@ configCmd
 
 configCmd
   .command("reset")
-  .description("Restore default configuration.")
+  .description("Restore default global configuration.")
   .action(() => {
     setVerbose(program.opts().verbose);
     resetConfig();
+  });
+
+configCmd
+  .command("init")
+  .description("Write a starter repo-local .gitquill.json override.")
+  .option("--force", "Overwrite an existing .gitquill.json.")
+  .action((opts: { force?: boolean }) => {
+    setVerbose(program.opts().verbose);
+    initRepoOverride(opts.force ?? false);
   });
 
 program

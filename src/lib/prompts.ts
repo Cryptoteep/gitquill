@@ -14,10 +14,24 @@ import type { CommitEntry } from "../types.js";
 export function commitSystemPrompt(opts: {
   conventional: boolean;
   language: string;
+  typeHint?: string;
+  scopeHint?: string;
 }): string {
   const conventionalClause = opts.conventional
     ? `Use the Conventional Commits format for the subject line: "<type>(<scope>): <description>". Valid types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert. Include a scope only when it genuinely helps. Add "!" before the colon only when the change introduces a breaking change.`
     : `Write a concise imperative subject line (e.g. "Add retry logic to webhook client"). Do not prefix with a type.`;
+
+  const hintClauses: string[] = [];
+  if (opts.typeHint) {
+    hintClauses.push(
+      `- The user has hinted the type should be "${opts.typeHint}". Use it unless it is clearly wrong.`,
+    );
+  }
+  if (opts.scopeHint) {
+    hintClauses.push(
+      `- The user has hinted the scope should be "${opts.scopeHint}". Prefer it for the (scope) part.`,
+    );
+  }
 
   return [
     `You are an expert software engineer writing a git commit message.`,
@@ -29,6 +43,7 @@ export function commitSystemPrompt(opts: {
     `- Do not mention the author, filenames in isolation, or trivial details.`,
     `- Do not wrap output in code fences or quotes.`,
     `- Output the subject line first. If the change is non-trivial, add a blank line then a short body (2-4 bullet lines, each starting with "- ").`,
+    ...hintClauses,
     `- Write the message in ${opts.language}.`,
   ].join("\n");
 }

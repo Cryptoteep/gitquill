@@ -16,10 +16,11 @@ import type { GitquillConfig } from "../types.js";
  * Flags:
  *   --from <ref>   Start of range (default: latest tag or HEAD~20)
  *   --to <ref>     End of range (default: HEAD)
- *   --version <v>  Label the notes with a version (e.g. v1.2.0)
+ *   --tag <v>      Label the notes with a version/tag (e.g. v1.2.0)
  *   --language <tag> Override the configured language
  *   --flat         Do not group by Conventional Commit type
  *   --no-contributors  Omit contributor names
+ *   --no-header    Do not prepend a `# project — version` header
  *   --out <file>   Write the notes to a file (default: stdout)
  *   --dry-run      Print the range & commit count, skip generation
  */
@@ -30,6 +31,7 @@ export interface ReleaseOptions {
   language?: string;
   flat?: boolean;
   noContributors?: boolean;
+  noHeader?: boolean;
   out?: string;
   dryRun?: boolean;
 }
@@ -73,6 +75,7 @@ export async function runRelease(
   const groupByType = opts.flat ? false : config.release.groupByType;
   const includeContributors = opts.noContributors ? false : config.release.includeContributors;
   const language = opts.language ?? config.release.language;
+  const wantHeader = opts.noHeader ? false : config.release.header;
 
   log.info(`Generating release notes with ${config.provider.model}…`);
   const result = await complete(
@@ -86,7 +89,11 @@ export async function runRelease(
     }),
   );
 
-  const notes = result.text;
+  const notes = ensureHeader(result.text, {
+    project,
+    version: opts.version,
+    wantHeader,
+  });
 
   if (opts.out) {
     writeFileSync(opts.out, notes + "\n", "utf8");
@@ -100,4 +107,18 @@ export async function runRelease(
       `tokens: ${result.usage.total ?? "?"} · ${result.durationMs}ms · ${result.model}`,
     );
   }
+}
+
+/** Guarantee a clean `# project — version` header on the output. */
+function ensureHeader(
+  text: string,
+  opts: { project: string; version?: string; wantHeader: boolean },
+): string {
+  if (!opts.wantHeader) return text;
+  const title = opts.version
+    ? `# ${opts.project} — ${opts.version}`
+    : `# ${opts.project} (unreleased)`;
+  // If the model already started with a top-level heading, leave it.
+  if (/^#\s/.test(text.trimStart())) return text;
+  return `${title}\n\n${text}`;
 }

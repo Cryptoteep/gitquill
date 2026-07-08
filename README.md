@@ -70,7 +70,9 @@ gitquill commit -y              # commit without prompting
 gitquill commit -e              # open $EDITOR before committing
 gitquill commit --dry-run       # just show the message
 gitquill commit --language ru   # generate in Russian
-gitquill commit --non-conventional
+gitquill commit --no-conventional
+gitquill commit --type fix --scope auth   # hint type & scope
+gitquill commit --max-diff 4000           # cap staged-diff size
 ```
 
 ### `gitquill release`
@@ -80,8 +82,9 @@ Generate Markdown release notes from a commit range.
 ```bash
 gitquill release                          # latest tag → HEAD
 gitquill release --from v1.0.0 --to HEAD
-gitquill release --version v1.2.0 --out CHANGELOG.md
+gitquill release --tag v1.2.0 --out CHANGELOG.md
 gitquill release --flat                   # no grouping by type
+gitquill release --no-header              # omit the # project header
 ```
 
 ### `gitquill config`
@@ -94,10 +97,18 @@ gitquill config path
 gitquill config provider ollama          # apply a preset
 gitquill config set provider.model llama3.1
 gitquill config set commit.language es
+gitquill config init                     # write a repo-local .gitquill.json
 gitquill config reset
 ```
 
 **Presets:** `ollama` · `openai` · `groq` · `openrouter` · `lmstudio`
+
+### Repo-local overrides
+
+Run `gitquill config init` to create a `.gitquill.json` in your repo. Any
+field set there **wins over** your global `~/.gitquill/config.json`, so a
+team can share a preferred model, language, or diff cap without touching
+anyone's global config. Commit it to share with collaborators.
 
 ### `gitquill doctor`
 
@@ -126,12 +137,14 @@ Config lives at `~/.gitquill/config.json` (override with `GITQUILL_CONFIG_DIR`).
     "conventional": true,
     "maxLength": 72,
     "emitBody": true,
-    "language": "en"
+    "language": "en",
+    "maxDiff": 20000
   },
   "release": {
     "groupByType": true,
     "includeContributors": true,
-    "language": "en"
+    "language": "en",
+    "header": true
   }
 }
 ```
@@ -169,8 +182,11 @@ Good first issues are labeled [`good first issue`](https://github.com/Cryptoteep
 
 ## 🗺️ Roadmap
 
+- [x] Unit tests (vitest) — `bun run test`
+- [x] E2E tests against a mock OpenAI server — `bun run test:e2e`
+- [x] Repo-local `.gitquill.json` overrides
+- [x] `--type` / `--scope` commit hints
 - [ ] npm publish (`npm i -g gitquill`)
-- [ ] Repo-local `.gitquill.json` overrides
 - [ ] `gitquill pr` — draft PR descriptions
 - [ ] Streaming output for long release notes
 - [ ] Plug-in prompt templates

@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   build:
-    name: Build & lint
+    name: Build, lint & test
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -31,7 +31,10 @@ jobs:
         run: bun run typecheck
 
       - name: Lint
-        run: bun run lint || echo "lint warnings tolerated for now"
+        run: bun run lint
+
+      - name: Unit tests
+        run: bun run test
 
       - name: Build
         run: bun run build
@@ -40,3 +43,7 @@ jobs:
         run: |
           ./dist/index.js --version
           ./dist/index.js --help
+          ./dist/index.js doctor || true
+
+      - name: E2E tests (against mock OpenAI server)
+        run: bun run test:e2e

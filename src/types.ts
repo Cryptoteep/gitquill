@@ -83,6 +83,8 @@ export interface GitquillConfig {
     emitBody: boolean;
     /** Language for the generated message (BCP-47, e.g. "en", "ru", "es"). */
     language: string;
+    /** Cap the staged-diff size sent to the model (characters). */
+    maxDiff: number;
   };
   /** Release-notes generation options. */
   release: {
@@ -92,6 +94,8 @@ export interface GitquillConfig {
     includeContributors: boolean;
     /** Language for the generated notes. */
     language: string;
+    /** Prepend an `# project — version` header to the output. */
+    header: boolean;
   };
 }
 
@@ -112,10 +116,12 @@ export const DEFAULT_CONFIG: GitquillConfig = {
     maxLength: 72,
     emitBody: true,
     language: "en",
+    maxDiff: 20_000,
   },
   release: {
     groupByType: true,
     includeContributors: true,
     language: "en",
+    header: true,
   },
 };

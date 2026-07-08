@@ -20,7 +20,10 @@ import type { GitquillConfig } from "../types.js";
  *   --all            Stage everything first (git add -A)
  *   --no-body        Force a subject-only message
  *   --language <tag> Override the configured language
- *   --non-conventional  Skip Conventional Commits formatting
+ *   --no-conventional  Skip Conventional Commits formatting
+ *   --type <t>       Hint the Conventional Commit type (feat, fix, ...)
+ *   --scope <s>      Hint the scope to use in the subject
+ *   --max-diff <n>   Override the staged-diff size cap (characters)
  *   --yes            Commit immediately without confirmation
  *   --edit           Open $EDITOR before committing
  *   --dry-run        Print the message, do not commit
@@ -31,6 +34,9 @@ export interface CommitOptions {
   body?: boolean;
   language?: string;
   conventional?: boolean;
+  typeHint?: string;
+  scopeHint?: string;
+  maxDiff?: number;
   yes?: boolean;
   edit?: boolean;
   dryRun?: boolean;
@@ -57,6 +63,7 @@ export async function runCommit(
   const emitBody = opts.body ?? config.commit.emitBody;
   const language = opts.language ?? config.commit.language;
   const maxLength = opts.maxLength ?? config.commit.maxLength;
+  const maxDiff = opts.maxDiff ?? config.commit.maxDiff;
 
   const diff = await getStagedDiff();
   if (diff.length === 0) {
@@ -65,16 +72,20 @@ export async function runCommit(
   }
 
   // Guardrail: extremely large diffs blow up context windows of local models.
-  const MAX_DIFF = 20_000;
   const trimmed =
-    diff.length > MAX_DIFF
-      ? diff.slice(0, MAX_DIFF) + "\n\n[diff truncated by gitquill]"
+    diff.length > maxDiff
+      ? diff.slice(0, maxDiff) + "\n\n[diff truncated by gitquill]"
       : diff;
 
   log.info(`Generating commit message with ${config.provider.model}…`);
   const result = await complete(
     config.provider,
-    commitSystemPrompt({ conventional, language }),
+    commitSystemPrompt({
+      conventional,
+      language,
+      typeHint: opts.typeHint,
+      scopeHint: opts.scopeHint,
+    }),
     commitUserPrompt(trimmed, { maxLength, emitBody }),
   );
 
